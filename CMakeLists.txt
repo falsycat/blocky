@@ -24,4 +24,5 @@ set(BLOCKY_CXX_FLAGS
 
 add_subdirectory(thirdparty)
 add_subdirectory(liblocky)
+add_subdirectory(blocky)
 add_subdirectory(playground)
