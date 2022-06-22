@@ -10,6 +10,7 @@
 
 /* ---- Sensor ----
  * calculates correl from samples sequencially */
+
 typedef struct blky_sensor_t {
   double sum, avg, var;
   uint64_t time;
@@ -43,6 +44,7 @@ blky_block_estimate(
 
 /* ---- Extractor ----
  * extracts all features from a sequence of multiple frames */
+
 typedef struct blky_extractor_t {
   // must be filled before init()
   uint32_t block_num_x;
@@ -95,9 +97,75 @@ blky_extractor_feed(
     const uint8_t* img, uint32_t w, uint32_t h, const double verts[8]);
 
 
+/* ---- pathfinder ---- */
+typedef struct blky_pathfinder_step_t {
+  struct blky_pathfinder_step_t* next;
+  uint32_t indices[1];
+} blky_pathfinder_step_t;
+
+typedef struct blky_pathfinder_t {
+  // must be filled before init()
+  uint32_t block_num;
+  uint32_t step_branch;
+  uint64_t seed;
+  uint8_t  hopping_algo;
+# define BLKY_PATHFINDER_HOPPING_ALGO_XORSHFIT 0
+
+  // internal state
+  blky_pathfinder_step_t* step_first;
+  blky_pathfinder_step_t* step_last;
+
+  uint64_t steps;
+  uint64_t step_bytes;
+
+  double* probs;
+  double* probs_prev;
+} blky_pathfinder_t;
+
+void
+blky_pathfinder_init(
+    blky_pathfinder_t* pf);
+
+void
+blky_pathfinder_deinit(
+    blky_pathfinder_t* pf);
+
+void
+blky_pathfinder_feed(
+    blky_pathfinder_t* pf,
+    const double*      probs);
+
+
 /* ---- Image utility ---- */
 void blky_image_convert_to_normalized_coord(
     const double verts[8], double* x, double* y);
 
 uint64_t blky_image_offset(
     uint32_t w, uint32_t h, const double verts[8], double x, double y);
+
+
+/* ---- numeric utility ---- */
+static inline uint64_t blky_numeric_xorrshift64_rev(uint64_t x, uint8_t n) {
+  for (int16_t i = 64-n; i >= 0; --i) {
+    x ^= (1 << i) & (x >> n);
+  }
+  return x;
+}
+static inline uint64_t blky_numeric_xorlshift64_rev(uint64_t x, uint8_t n) {
+  for (uint8_t i = n; i < 64; ++i) {
+    x ^= (1 << i) & (x << n);
+  }
+  return x;
+}
+static inline uint64_t blky_numeric_xorshift64(uint64_t x) {
+  x ^= x << 13;
+  x ^= x >> 7;
+  x ^= x << 17;
+  return x;
+}
+static inline uint64_t blky_numeric_xorshift64_rev(uint64_t x) {
+  x = blky_numeric_xorlshift64_rev(x, 13);
+  x = blky_numeric_xorrshift64_rev(x, 7);
+  x = blky_numeric_xorlshift64_rev(x, 17);
+  return x;
+}

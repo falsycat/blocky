@@ -12,6 +12,7 @@ target_sources(liblocky
   PRIVATE
     block.c
     extractor.c
-    sensor.c
     image.c
+    pathfinder.c
+    sensor.c
 )
