@@ -2,6 +2,8 @@ cmake_minimum_required(VERSION 3.18)
 
 project(blocky C CXX)
 
+option(BLOCKY_STATIC OFF)
+
 set(CMAKE_CXX_STANDARD          20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
