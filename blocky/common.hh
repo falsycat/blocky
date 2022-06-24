@@ -4,6 +4,7 @@ extern "C" {
 # include <liblocky.h>
 }
 
+#include <cctype>
 #include <cstdint>
 #include <iostream>
 #include <tuple>
@@ -16,31 +17,33 @@ namespace blky {
 enum DataFlow {
   kBytes,
   kFeatures,
+  kFeatureProbs,
   kVideo,
 };
 
 static inline const std::string kDataFlowList = "bytes/features/video";
 static inline const std::unordered_map<std::string, DataFlow> kDataFlowMap = {
-  {"bytes",    kBytes},
-  {"features", kFeatures},
-  {"video",    kVideo},
+  {"bytes",         kBytes},
+  {"features",      kFeatures},
+  {"feature-probs", kFeatureProbs},
+  {"video",         kVideo},
 };
 
 
-struct Feature final {
-  uint64_t index;
-  uint64_t begin;
-  uint64_t end;
-};
-
-
-auto& operator<<(auto& ost, const Feature& feat) {
-  ost << feat.index << " " << feat.begin << " " << feat.end;
-  return ost;
+template <typename T>
+std::vector<T> ReadAll(auto& ist) noexcept {
+  std::vector<T> ret;
+  for (;;) {
+    T v;
+    ist >> v;
+    if (ist.eof()) return ret;
+    ret.push_back(v);
+  }
 }
-auto& operator>>(auto& ist, Feature& feat) {
-  ist >> feat.index >> feat.begin >> feat.end;
-  return ist;
+
+static uint8_t ToHex(char c) {
+  if (!std::isxdigit(c)) throw std::runtime_error {"not xdigit"};
+  return static_cast<uint8_t>(std::isalpha(c)? std::tolower(c)-'a'+0xA: c-'0');
 }
 
 }  // namespace blky

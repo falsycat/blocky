@@ -11,6 +11,8 @@ target_sources(liblocky
     liblocky.h
   PRIVATE
     block.c
+    decoder.c
+    encoder.c
     extractor.c
     image.c
     pathfinder.c

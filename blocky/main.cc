@@ -1,10 +1,12 @@
 #include <cassert>
 #include <exception>
+#include <iomanip>
 #include <iostream>
 #include <tuple>
 
 #include "common.hh"
 #include "bytes.hh"
+#include "features.hh"
 
 #include <args.hxx>
 
@@ -25,20 +27,29 @@ int main(int argc, char** argv) {
   args::Group src_group {
     parser, "source specifier", args::Group::Validators::Xor, args::Options::Required};
   args::Flag src_stdin {src_group, "src-stdin", "read from stdin", {"src-stdin", "stdin"}};
+  args::Flag src_stdin_hex {src_group, "src-stdin-hex", "read hex text from stdin", {"src-stdin-hex", "stdin-hex"}};
 
   args::Group dst_group  {
     parser, "destination specifier", args::Group::Validators::Xor, args::Options::Required};
   args::Flag dst_stdout {dst_group, "dst-stdout", "write to stdout", {"dst-stdout", "stdout"}};
+  args::Flag dst_stdout_hex {dst_group, "dst-stdout-hex", "write to stdout as hex text", {"dst-stdout-hex", "stdout-hex"}};
 
   args::Group param_group {
-    parser, "processing parameters", args::Group::Validators::DontCare
+    parser, "general parameters", args::Group::Validators::DontCare
   };
-  args::ValueFlag<std::tuple<uint32_t, uint32_t>> param_feat_num {
+  args::ValueFlag<std::tuple<uint32_t, uint32_t>> param_block_num {
     param_group,
     "int>0,int>0",
     "number of features",
     {"feature-num"},
     {16, 16}
+  };
+  args::ValueFlag<uint32_t> param_block_first {
+    param_group,
+    "int>=0",
+    "an index of first block where feature will be embedded. used when encoding",
+    {"feature-first-index"},
+    0
   };
   args::ValueFlag<uint8_t> param_feat_bits {
     param_group,
@@ -47,26 +58,51 @@ int main(int argc, char** argv) {
     {"feature-bits"},
     1
   };
-  args::ValueFlag<uint32_t> param_feat_first {
-    param_group,
-    "int>=0",
-    "an index of first feature. used when encoding",
-    {"feature-first-index"},
-    0
-  };
-  args::ValueFlag<uint64_t> param_feat_seed {
+  args::ValueFlag<uint8_t> param_seed {
     param_group,
     "int>0",
-    "seed value for feature hopping",
-    {"feature-hopping-seed"},
+    "seed number for hopping randomization",
+    {"seed"},
+    123
+  };
+
+  args::Group probgen_group {
+    parser, "params for feature probability generator", args::Group::Validators::DontCare
+  };
+  args::ValueFlag<double> probgen_false_positive {
+    probgen_group,
+    "0<=double<=1",
+    "false positive ratio in feature probability generation",
+    {"probgen-false-positive"},
+    0
+  };
+  args::ValueFlag<double> probgen_false_negative {
+    probgen_group,
+    "0<=double<=1",
+    "false negative ratio in feature probability generation",
+    {"probgen-false-negative"},
+    0
+  };
+  args::ValueFlag<uint64_t> probgen_seed {
+    probgen_group,
+    "int>0",
+    "random seed",
+    {"probgen-seed"},
     1
+  };
+  args::Flag probgen_normalize {
+    probgen_group,
+    "probgen-normalize",
+    "normalize probabilities",
+    {"probgen-normalize"},
   };
 
   try {
     parser.ParseCLI(argc, argv);
 
-    std::vector<uint8_t> bytes;
-    std::vector<Feature> features;
+    std::vector<uint8_t>  bytes;
+    std::vector<uint32_t> features;
+    std::vector<double>   feature_probs;
 
     // read input
     switch (args::get(from)) {
@@ -75,6 +111,13 @@ int main(int argc, char** argv) {
         std::string temp;
         std::cin >> temp;
         bytes = {temp.begin(), temp.end()};
+      } else if (src_stdin_hex) {
+        for (;;) {
+          char buf[2];
+          std::cin >> buf[0] >> buf[1];
+          if (std::cin.eof()) break;
+          bytes.push_back(ToHex(buf[0]) << 4 | ToHex(buf[1]));
+        }
       } else {
         throw std::runtime_error {"invalid source format for bytes"};
       }
@@ -82,12 +125,17 @@ int main(int argc, char** argv) {
 
     case kFeatures:
       if (src_stdin) {
-        while (!std::cin.eof()) {
-          features.push_back({});
-          std::cin >> features.back();
-        }
+        features = ReadAll<uint32_t>(std::cin);
       } else {
-        throw std::runtime_error {"invalid source format for bytes"};
+        throw std::runtime_error {"invalid source format for features"};
+      }
+      break;
+
+    case kFeatureProbs:
+      if (src_stdin) {
+        feature_probs = ReadAll<double>(std::cin);
+      } else {
+        throw std::runtime_error {"invalid source format for feature probs"};
       }
       break;
 
@@ -102,20 +150,34 @@ int main(int argc, char** argv) {
         if (args::get(to) == kBytes) break;
         features = BytesEncoder(
             bytes,
-            args::get(param_feat_num),
+            args::get(param_block_num),
             args::get(param_feat_bits),
-            args::get(param_feat_first),
-            args::get(param_feat_seed));
+            args::get(param_block_first),
+            args::get(param_seed));
         /* fallthrough */
 
       case kFeatures:
         if (args::get(to) == kFeatures) break;
+        if (args::get(to) == kFeatureProbs) {
+          feature_probs = GenerateFeatureProbs(
+              features,
+              args::get(param_block_num),
+              args::get(probgen_false_positive),
+              args::get(probgen_false_negative),
+              args::get(probgen_seed),
+              probgen_normalize);
+          break;
+        }
         // TODO embed into video
         assert(false);
+        /* fallthrough */
 
       case kVideo:
         if (args::get(to) == kVideo) break;
         assert(false);
+
+      case kFeatureProbs:
+        throw std::runtime_error("couldn't start flow from the data");
       }
 
     } else if (args::get(from) > args::get(to)) {
@@ -123,13 +185,25 @@ int main(int argc, char** argv) {
       switch (args::get(from)) {
       case kVideo:
         if (args::get(to) == kVideo) break;
-        // TODO extract features // features = XX
+        // TODO extract feature probs // features = XX
         assert(false);
+
+      case kFeatureProbs:
+        if (args::get(to) == kFeatureProbs) break;
+        features = PathfindFeatures(
+            feature_probs,
+            args::get(param_block_num),
+            args::get(param_feat_bits),
+            args::get(param_seed));
+        /* fallthrough */
 
       case kFeatures:
         if (args::get(to) == kFeatures) break;
-        // TODO bytes = DataDecoder(features);
-        assert(false);
+        bytes = BytesDecoder(
+            features,
+            args::get(param_block_num),
+            args::get(param_feat_bits),
+            args::get(param_seed));
         /* fallthrough */
 
       case kBytes:
@@ -143,10 +217,16 @@ int main(int argc, char** argv) {
     case kBytes:
       if (dst_stdout) {
         std::cout << std::string {bytes.begin(), bytes.end()} << std::endl;
+      } else if (dst_stdout_hex) {
+        for (auto c : bytes) {
+          std::cout << std::hex << (int) c;
+        }
+        std::cout << std::endl;
       } else {
         throw std::runtime_error {"invalid destination format for bytes"};
       }
       break;
+
     case kFeatures:
       if (dst_stdout) {
         for (auto& f : features) std::cout << f << "\n";
@@ -154,6 +234,22 @@ int main(int argc, char** argv) {
         throw std::runtime_error {"invalid destination format for features"};
       }
       break;
+
+    case kFeatureProbs:
+      if (dst_stdout) {
+        const auto size = args::get(param_block_num);
+        const auto cols = std::get<0>(size) * std::get<1>(size);
+        for (size_t i = 0; i < feature_probs.size();) {
+          for (size_t j = 0; i < feature_probs.size() && j < cols; ++i, ++j) {
+            std::cout << feature_probs[i] << " ";
+          }
+          std::cout << "\n";
+        }
+      } else {
+        throw std::runtime_error {"invalid destination format for feature probs"};
+      }
+      break;
+
     case kVideo:
       break;
     }

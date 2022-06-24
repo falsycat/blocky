@@ -5,14 +5,13 @@
 
 
 void blky_pathfinder_init(blky_pathfinder_t* pf) {
-  assert(pf->block_num   > 0);
-  assert(pf->step_branch > 0);
-  assert(pf->seed        > 0);
+  assert(pf->block_num > 0);
+  assert(pf->feat_bits > 0);
+  assert(pf->feat_bits < 32);
+  assert(pf->seed      > 0);
 
-  assert(pf->block_num >= pf->step_branch);
-  assert(pf->hopping_algo == BLKY_PATHFINDER_HOPPING_ALGO_XORSHFIT);
+  assert(pf->block_num > (uint32_t) (1 << pf->feat_bits));
 
-  pf->step_first = NULL;
   pf->step_last  = NULL;
 
   pf->step_bytes =
@@ -29,40 +28,47 @@ void blky_pathfinder_init(blky_pathfinder_t* pf) {
 void blky_pathfinder_deinit(blky_pathfinder_t* pf) {
   free(pf->probs);
   free(pf->probs_prev);
+
+  blky_pathfinder_step_t* step = pf->step_last;
+  while (step) {
+    blky_pathfinder_step_t* temp = step->prev;
+    free(step);
+    step = temp;
+  }
 }
 
 void blky_pathfinder_feed(blky_pathfinder_t* pf, const double* probs) {
+  double* temp = pf->probs;
+  pf->probs      = pf->probs_prev;
+  pf->probs_prev = temp;
+
   blky_pathfinder_step_t* step = NULL;
   if (++pf->steps > 1) {
     step = calloc(pf->step_bytes, 1);
     assert(step);
   }
 
+  const uint32_t feat_max = 1 << pf->feat_bits;
+  assert(feat_max < pf->block_num);
+
+  pf->seed = blky_numeric_xorshift64(pf->seed);
   for (uint32_t bi = 0; bi < pf->block_num; ++bi) {
-    const double   prob  = probs[bi];
-    const uint64_t pbase = blky_numeric_xorshift64_rev(bi);
-    for (uint32_t si = 0; si < pf->step_branch; ++si) {
-      const uint64_t prev_seed = pbase - si*pf->block_num/pf->step_branch;
-      const uint32_t prev_bi   = (uint32_t) (prev_seed % pf->block_num);
-      const double   prev_prob = pf->probs_prev[prev_bi];
-      const double   sum       = prev_prob + prob;
-      if (pf->probs[bi] < sum) {
-        pf->probs[bi] = sum;
-        if (step) step->indices[prev_bi] = bi;
+    const double prob = probs[bi];
+    for (uint32_t pbi = 0; pbi < pf->block_num; ++pbi) {
+      for (uint32_t fi = 0; fi < feat_max; ++fi) {
+        if (blky_numeric_hop(pbi, fi, pf->seed)%pf->block_num != bi) continue;
+
+        const double sum  = pf->probs_prev[pbi] + prob;
+        if (pf->probs[bi] < sum) {
+          pf->probs[bi] = sum;
+          if (step) step->indices[bi] = pbi;
+        }
       }
     }
   }
 
   if (step) {
-    if (pf->step_last) {
-      pf->step_last->next = step;
-      pf->step_last       = step;
-    } else {
-      pf->step_first = pf->step_last = step;
-    }
+    step->prev    = pf->step_last;
+    pf->step_last = step;
   }
-
-  double* temp = pf->probs;
-  pf->probs      = pf->probs_prev;
-  pf->probs_prev = temp;
 }

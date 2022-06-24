@@ -97,22 +97,19 @@ blky_extractor_feed(
     const uint8_t* img, uint32_t w, uint32_t h, const double verts[8]);
 
 
-/* ---- pathfinder ---- */
+/* ---- Pathfinder ---- */
 typedef struct blky_pathfinder_step_t {
-  struct blky_pathfinder_step_t* next;
+  struct blky_pathfinder_step_t* prev;
   uint32_t indices[1];
 } blky_pathfinder_step_t;
 
 typedef struct blky_pathfinder_t {
   // must be filled before init()
   uint32_t block_num;
-  uint32_t step_branch;
+  uint32_t feat_bits;
   uint64_t seed;
-  uint8_t  hopping_algo;
-# define BLKY_PATHFINDER_HOPPING_ALGO_XORSHFIT 0
 
   // internal state
-  blky_pathfinder_step_t* step_first;
   blky_pathfinder_step_t* step_last;
 
   uint64_t steps;
@@ -136,6 +133,58 @@ blky_pathfinder_feed(
     const double*      probs);
 
 
+/* ---- Encoder ----
+ * converts byte to feature */
+
+typedef struct blky_encoder_t {
+  uint32_t block_num;
+  uint32_t block_index;
+  uint8_t  feat_bits;
+  uint64_t seed;
+
+  uint64_t count;
+  uint32_t scrap;
+  uint8_t  scrap_bits;
+} blky_encoder_t;
+
+void
+blky_encoder_feed(
+    blky_encoder_t* enc,
+    uint8_t         data);
+
+bool
+blky_encoder_pop(
+    blky_encoder_t* enc,
+    uint32_t*       feat,
+    bool            force);
+
+
+/* ---- Decoder ----
+ * converts block indices to byte */
+
+typedef struct blky_decoder_t {
+  uint32_t block_num;
+  uint8_t  feat_bits;
+  uint64_t seed;
+
+  uint64_t count;
+  uint32_t block_index;
+  uint32_t scrap;
+  uint8_t  scrap_bits;
+} blky_decoder_t;
+
+bool
+blky_decoder_feed(
+    blky_decoder_t* de,
+    uint32_t        block_index);
+
+bool
+blky_decoder_pop(
+    blky_decoder_t* de,
+    uint8_t*        b,
+    bool            force);
+
+
 /* ---- Image utility ---- */
 void blky_image_convert_to_normalized_coord(
     const double verts[8], double* x, double* y);
@@ -145,27 +194,13 @@ uint64_t blky_image_offset(
 
 
 /* ---- numeric utility ---- */
-static inline uint64_t blky_numeric_xorrshift64_rev(uint64_t x, uint8_t n) {
-  for (int16_t i = 64-n; i >= 0; --i) {
-    x ^= (1 << i) & (x >> n);
-  }
-  return x;
-}
-static inline uint64_t blky_numeric_xorlshift64_rev(uint64_t x, uint8_t n) {
-  for (uint8_t i = n; i < 64; ++i) {
-    x ^= (1 << i) & (x << n);
-  }
-  return x;
-}
 static inline uint64_t blky_numeric_xorshift64(uint64_t x) {
   x ^= x << 13;
   x ^= x >> 7;
   x ^= x << 17;
   return x;
 }
-static inline uint64_t blky_numeric_xorshift64_rev(uint64_t x) {
-  x = blky_numeric_xorlshift64_rev(x, 13);
-  x = blky_numeric_xorrshift64_rev(x, 7);
-  x = blky_numeric_xorlshift64_rev(x, 17);
-  return x;
+static inline uint32_t blky_numeric_hop(uint32_t prev, uint32_t offset, uint64_t seed) {
+  seed = (seed^blky_numeric_xorshift64(prev+seed)) + (offset << 4);
+  return (uint32_t) ((seed & 0xFFFFFFFF) ^ (seed >> 32));
 }
