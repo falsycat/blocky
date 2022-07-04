@@ -7,9 +7,13 @@ target_sources(blocky
 
     bytes.hh
     common.hh
+    video_encoder.hh
+    video_decoder.hh
 )
 target_link_libraries(blocky
   PUBLIC
     args
     liblocky
+    minimp4
+    openh264
 )
