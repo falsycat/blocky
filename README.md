@@ -1,6 +1,13 @@
 blocky
 ====
 
+## CMake command
+
+When you built openh264 on `/home/user/openh264`:
+```
+cmake -DCMAKE_CXX_FLAGS=-isystem\ /home/user/openh264/codec/api\ -L/home/user/openh264 ..
+```
+
 ## ffmpeg useful commands
 
 ```
