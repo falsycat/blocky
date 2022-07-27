@@ -3,14 +3,11 @@ target_compile_options(blocky PRIVATE ${BLOCKY_C_FLAGS})
 
 target_sources(blocky
   PUBLIC
-    main.cc
-
-    bytes.hh
+    args.hh
     common.hh
-    embed.hh
-    extract.hh
-    video_encoder.hh
-    video_decoder.hh
+    embed.cc
+    extract.cc
+    main.cc
 )
 target_link_libraries(blocky
   PUBLIC
