@@ -97,8 +97,12 @@ class VideoDecoder final {
   VideoDecoder& operator=(const VideoDecoder&) = delete;
   VideoDecoder& operator=(VideoDecoder&&) = delete;
 
-  void Decode() {
+  bool Decode() {
     if (temp_consumed_ >= temp_.size()) {
+      if (count_ >= demuxer_.track[track_].sample_count) {
+        return false;
+      }
+
       unsigned size, time, dur;
       const auto off = MP4D_frame_offset(
           &demuxer_,
@@ -116,6 +120,8 @@ class VideoDecoder final {
       assert(file_);
 
       Decode();
+      ++count_;
+      return true;
 
     } else {
       auto& i = temp_consumed_;
@@ -129,12 +135,16 @@ class VideoDecoder final {
       temp_[i+1] = 0;
       temp_[i+2] = 0;
       temp_[i+3] = 1;
-      if (decoder_->DecodeFrameNoDelay(temp_.data(), static_cast<int>(nal_size), yuv_, &frame_)) {
+      if (decoder_->DecodeFrameNoDelay(temp_.data()+i, static_cast<int>(nal_size), yuv_, &frame_)) {
         throw std::runtime_error {"failed to decode a frame"};
       }
       i += nal_size;
+      return true;
     }
   }
+
+  const SBufferInfo& frame() const noexcept { return frame_; }
+  const uint8_t* const* yuv() const noexcept { return yuv_; }
 
  private:
   std::ifstream file_;

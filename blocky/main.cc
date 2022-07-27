@@ -7,6 +7,7 @@
 
 #include "common.hh"
 #include "bytes.hh"
+#include "embed.hh"
 #include "features.hh"
 
 #include <args.hxx>
@@ -71,6 +72,19 @@ args::ValueFlag<uint8_t> param_seed {
   {"seed"},
   123
 };
+args::ValueFlag<std::string> param_video {
+  param_group,
+  "path",
+  "a video file where information is embed",
+  {"path"},
+};
+args::ValueFlag<uint32_t> param_utime {
+  param_group,
+  "int>0",
+  "a duration (milliseconds) of features",
+  {"utime"},
+  10
+};
 
 args::Group probgen_group {
   parser, "params for feature probability generator", args::Group::Validators::DontCare
@@ -125,7 +139,7 @@ try {
         char buf[2];
         std::cin >> buf[0] >> buf[1];
         if (std::cin.eof()) break;
-        bytes.push_back(ToHex(buf[0]) << 4 | ToHex(buf[1]));
+        bytes.push_back(static_cast<uint8_t>((ToHex(buf[0]) << 4) | ToHex(buf[1])));
       }
     } else {
       throw std::runtime_error {"invalid source format for bytes"};
@@ -181,8 +195,13 @@ try {
             probgen_normalize);
         break;
       }
-      // TODO embed into video
-      assert(false);
+      assert(dst_video);
+      Embed(
+          features,
+          args::get(dst_video),
+          args::get(param_video),
+          args::get(param_block_num),
+          args::get(param_utime));
       /* fallthrough */
 
     case kVideo:
