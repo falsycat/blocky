@@ -8,6 +8,7 @@
 #include "common.hh"
 #include "bytes.hh"
 #include "embed.hh"
+#include "extract.hh"
 #include "features.hh"
 
 #include <args.hxx>
@@ -49,7 +50,7 @@ args::ValueFlag<std::tuple<uint32_t, uint32_t>> param_block_num {
   "int>0,int>0",
   "number of features",
   {"feature-num"},
-  {16, 16}
+  {8, 8}
 };
 args::ValueFlag<uint32_t> param_block_first {
   param_group,
@@ -84,6 +85,13 @@ args::ValueFlag<uint32_t> param_utime {
   "a duration (milliseconds) of features",
   {"utime"},
   10
+};
+args::ValueFlag<std::tuple<uint32_t, uint32_t>> param_sensor_num {
+  param_group,
+  "int>0,int>0",
+  "number of sensors (for extraction)",
+  {"sensor-num"},
+  {16, 16}
 };
 
 args::Group probgen_group {
@@ -217,8 +225,15 @@ try {
     switch (args::get(from)) {
     case kVideo:
       if (args::get(to) == kVideo) break;
-      // TODO extract feature probs // features = XX
-      assert(false);
+      if (!decoder) {
+        throw std::runtime_error {"decoder is empty"};
+      }
+      feature_probs = Extract(
+          *decoder,
+          args::get(param_block_num),
+          args::get(param_sensor_num),
+          args::get(param_utime));
+      /* fallthrough */
 
     case kFeatureProbs:
       if (args::get(to) == kFeatureProbs) break;

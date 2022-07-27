@@ -18,7 +18,13 @@ double blky_block_estimate(
   var /= (double) n;
 
   // FIXME: calculate probability
-  if (var > max_var) return 0;
-  if (avg < min_avg) return 0;
-  return 1;
+  // if (var > max_var) return 0;
+  // if (avg < min_avg) return 0;
+  // return 1;
+  //
+  //if (var > 0.001) return 0;
+  (void) max_var;
+  (void) min_avg;
+  if (var > 0.01) return 0;
+  return blky_clamp(avg, 0, 1);
 }

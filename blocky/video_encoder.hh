@@ -58,6 +58,9 @@ class VideoEncoder final {
       }
     }
   }
+  void ForceIntraFrame() noexcept {
+    encoder_->ForceIntraFrame(true);
+  }
 
  private:
   std::ofstream file_;

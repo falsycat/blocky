@@ -8,6 +8,8 @@
 #include "video_encoder.hh"
 
 
+namespace blky {
+
 void Embed(const std::vector<uint32_t>& features,
            const std::string& dst_path,
            const std::string& video_path,
@@ -68,21 +70,24 @@ void Embed(const std::vector<uint32_t>& features,
       feat_pix.resize(feat_size_x*feat_size_y);
       for (uint32_t y = 0; y < feat_size_y; ++y) {
         const uint32_t ay = y+feat_offset_y;
-        std::memcpy(feat_pix.data()+(y/2)*(feat_size_x/2), U.data()+(ay/2)*(w/2)+feat_offset_x/2, feat_size_x/2);
-        std::memcpy(feat_pix.data()+(y/2)*(feat_size_x/2)+feat_pix.size()/2, V.data()+(ay/2)*(w/2)+feat_offset_x/2, feat_size_x/2);
+        std::memcpy(feat_pix.data()+y*feat_size_x, Y.data()+ay*w+feat_offset_x, feat_size_x);
+        //std::memcpy(feat_pix.data()+(y/2)*(feat_size_x/2), U.data()+(ay/2)*(w/2)+feat_offset_x/2, feat_size_x/2);
+        //std::memcpy(feat_pix.data()+(y/2)*(feat_size_x/2)+feat_pix.size()/2, V.data()+(ay/2)*(w/2)+feat_offset_x/2, feat_size_x/2);
       }
       last_feat = feat;
+      if (enc) enc->ForceIntraFrame();
     }
     for (uint32_t y = 0; y < feat_size_y; ++y) {
       const uint32_t ay = y+feat_offset_y;
-      std::memcpy(U.data()+(ay/2)*(w/2)+feat_offset_x/2, feat_pix.data()+(y/2)*(feat_size_x/2), feat_size_x/2);
-      std::memcpy(V.data()+(ay/2)*(w/2)+feat_offset_x/2, feat_pix.data()+(y/2)*(feat_size_x/2)+feat_pix.size()/2, feat_size_x/2);
+      std::memcpy(Y.data()+ay*w+feat_offset_x, feat_pix.data()+y*feat_size_x, feat_size_x);
+      //std::memcpy(U.data()+(ay/2)*(w/2)+feat_offset_x/2, feat_pix.data()+(y/2)*(feat_size_x/2), feat_size_x/2);
+      //std::memcpy(V.data()+(ay/2)*(w/2)+feat_offset_x/2, feat_pix.data()+(y/2)*(feat_size_x/2)+feat_pix.size()/2, feat_size_x/2);
     }
 
     // create an encoder if not yet
     if (!enc) {
       SEncParamBase param = {};
-      param.iUsageType     = SCREEN_CONTENT_REAL_TIME;
+      param.iUsageType     = CAMERA_VIDEO_REAL_TIME;
       param.iPicWidth      = static_cast<int>(w);
       param.iPicHeight     = static_cast<int>(h);
       param.fMaxFrameRate  = 30;
@@ -105,3 +110,5 @@ void Embed(const std::vector<uint32_t>& features,
     enc->Encode(dst);
   }
 }
+
+}  // namespace blky

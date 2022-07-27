@@ -14,7 +14,7 @@ void blky_extractor_init(blky_extractor_t* ex) {
   assert(ex->utime > 0);
   assert(ex->utime <= BLKY_SENSOR_MAX_DUR);
   assert(ex->pix_stride > 0);
-  assert(ex->pix_stride > ex->samples_per_pix);
+  assert(ex->pix_stride >= ex->samples_per_pix);
   assert(ex->correl_max_var >= 0);
   assert(ex->correl_min_avg >= 0);
   assert(ex->correl_min_avg <= 1);

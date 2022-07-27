@@ -7,6 +7,8 @@ target_sources(blocky
 
     bytes.hh
     common.hh
+    embed.hh
+    extract.hh
     video_encoder.hh
     video_decoder.hh
 )
