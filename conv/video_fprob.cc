@@ -20,7 +20,7 @@ namespace param {
 using namespace ::args;
 
 ArgumentParser parser {
-  "converter: video -> block probability matrix"
+  "converter: video -> feature probability matrix"
 };
 HelpFlag help {
   parser, "help", "display this menu", {'h', "help"},
