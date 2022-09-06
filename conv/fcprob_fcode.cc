@@ -10,9 +10,6 @@
 #include <vector>
 
 #include <args.hxx>
-#include <minimp4.h>
-
-#include <codec/api/wels/codec_api.h>
 
 #include "conv/common.hh"
 
@@ -21,7 +18,7 @@ namespace param {
 using namespace ::args;
 
 ArgumentParser parser {
-  "converter: code probability matrix -> code"
+  "converter: feature code probability matrix -> feature code"
 };
 HelpFlag help {
   parser, "help", "display this menu", {'h', "help"},

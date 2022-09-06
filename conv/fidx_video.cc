@@ -21,7 +21,7 @@ namespace param {
 using namespace ::args;
 
 ArgumentParser parser {
-  "converter: video + indices -> video"
+  "converter: feature indices + host -> stego"
 };
 HelpFlag help {
   parser, "help", "display this menu", {'h', "help"},
