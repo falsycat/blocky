@@ -15,6 +15,8 @@ inline void Enforce(bool eval, const std::string& msg) {
   }
 }
 
+
+// ---- MP4 utilities
 inline void CopyNal(std::vector<uint8_t>& v, const uint8_t* buf, size_t sz) noexcept {
   v.resize(sz+4);
   v[0] = 0;
@@ -23,8 +25,6 @@ inline void CopyNal(std::vector<uint8_t>& v, const uint8_t* buf, size_t sz) noex
   v[3] = 1;
   std::memcpy(&v[4], buf, sz);
 }
-
-
 struct Frame {
   std::vector<uint8_t> Y;
   std::vector<uint8_t> U;

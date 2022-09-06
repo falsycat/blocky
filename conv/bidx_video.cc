@@ -55,8 +55,10 @@ static std::vector<std::vector<int32_t>> ReadIndices(
     std::istream&) noexcept;
 
 static void Embed(int32_t t, Frame& dst, const Frame& base) {
-  const auto bw = args::get(param::bw);
-  const auto bh = args::get(param::bw);
+  const auto bw  = args::get(param::bw);
+  const auto bh  = args::get(param::bw);
+  const auto hbw = bw/2;
+  const auto hbh = bh/2;
 
   const auto bx_cnt = dst.w / bw;
   const auto by_cnt = dst.h / bh;
@@ -70,7 +72,15 @@ static void Embed(int32_t t, Frame& dst, const Frame& base) {
     for (int32_t y = 0; y < bh; ++y) {
       for (int32_t x = 0; x < bw; ++x) {
         const auto off = (by*bh+y)*base.w + (bx*bw+x);
-        dst.Y[off] = (x == 0 || y == 0)? 0: base.Y[off];  // TODO: remove test code
+        dst.Y[off] = base.Y[off];
+      }
+    }
+
+    for (int32_t y = 0; y < hbh; ++y) {
+      for (int32_t x = 0; x < hbw; ++x) {
+        const auto off = (by*hbh+y)*base.hw + (bx*hbw+x);
+        dst.U[off] = base.U[off];
+        dst.V[off] = base.V[off];
       }
     }
   }
