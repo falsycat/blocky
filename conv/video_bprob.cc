@@ -73,24 +73,9 @@ Positional<std::string> vpath {
 }  // namespace param
 
 
-struct Frame {
-  std::vector<uint8_t> Y;
-  std::vector<uint8_t> U;
-  std::vector<uint8_t> V;
-
-  int32_t w, h;
-  int32_t hw, hh;
-
-  Frame() = default;
-  Frame(uint8_t* yuv[3], const SBufferInfo& frame);
-};
-
 struct Vec {
   double x, y;
 };
-
-// utilities
-static void CopyNal(std::vector<uint8_t>&, const uint8_t* buf, size_t sz) noexcept;
 
 
 static Vec BlockMatching(const Frame& cf, const Frame& pf, int32_t bx, int32_t by) {
@@ -205,14 +190,14 @@ static void Exec() {
 
   // init decoder
   ISVCDecoder* dec;
-  WelsCreateDecoder(&dec);
+  Enforce(0 == WelsCreateDecoder(&dec), "decoder creation failure");
 
   SDecodingParam decp = {};
   decp.sVideoProperty.eVideoBsType = VIDEO_BITSTREAM_DEFAULT;
   decp.eEcActiveIdc                = ERROR_CON_SLICE_COPY;
-  dec->Initialize(&decp);
+  Enforce(0 == dec->Initialize(&decp), "decoder init failure");
 
-  int declv = WELS_LOG_INFO;
+  int declv = WELS_LOG_DEBUG;
   dec->SetOption(DECODER_OPTION_TRACE_LEVEL, &declv);
 
   uint8_t*    yuv[3] = {0};
@@ -287,7 +272,7 @@ static void Exec() {
       nal[i+3] = 1;
       sz += 4;
 
-      const auto ret = dec->DecodeFrameNoDelay(&nal[i], fsz, yuv, &frame);
+      const auto ret = dec->DecodeFrameNoDelay(&nal[i], sz, yuv, &frame);
       Enforce(ret == 0, "frame decode failure");
 
       Frame cf = {yuv, frame};
@@ -313,43 +298,4 @@ try {
 } catch (const std::exception& e) {
   std::cerr << e.what() << std::endl;
   return EXIT_FAILURE;
-}
-
-
-Frame::Frame(uint8_t* yuv[3], const SBufferInfo& frame) {
-  w = static_cast<int32_t>(frame.UsrData.sSystemBuffer.iWidth);
-  h = static_cast<int32_t>(frame.UsrData.sSystemBuffer.iHeight);
-  hw = w/2;
-  hh = h/2;
-
-  const auto ystride  = static_cast<int32_t>(frame.UsrData.sSystemBuffer.iStride[0]);
-  const auto uvstride = static_cast<int32_t>(frame.UsrData.sSystemBuffer.iStride[1]);
-
-  Y.resize(w*h);
-  for (int32_t y = 0; y < h; ++y) {
-    const auto src = yuv[0]   + y*ystride;
-    const auto dst = Y.data() + y*w;
-    std::memcpy(dst, src, w);
-  }
-
-  U.resize(hw*hh);
-  V.resize(hw*hh);
-  for (int32_t y = 0; y < hh; ++y) {
-    const auto offset = y*uvstride;
-    const auto srcu = yuv[0]   + y*uvstride;
-    const auto srcv = yuv[1]   + y*uvstride;
-    const auto dstu = U.data() + y*hw;
-    const auto dstv = V.data() + y*hw;
-    std::memcpy(dstu, srcu, hw);
-    std::memcpy(dstv, srcv, hw);
-  }
-}
-
-static void CopyNal(std::vector<uint8_t>& v, const uint8_t* buf, size_t sz) noexcept {
-  v.resize(sz+4);
-  v[0] = 0;
-  v[1] = 0;
-  v[2] = 0;
-  v[3] = 1;
-  std::memcpy(&v[4], buf, sz);
 }

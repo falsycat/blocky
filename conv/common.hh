@@ -1,7 +1,12 @@
 #pragma once
 
+#include <cstdint>
+#include <cstring>
 #include <stdexcept>
 #include <string>
+#include <vector>
+
+#include <codec/api/wels/codec_api.h>
 
 
 inline void Enforce(bool eval, const std::string& msg) {
