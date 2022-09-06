@@ -54,9 +54,6 @@ std::vector<std::vector<int32_t>> indices;
 }  // namespace param
 
 
-// util
-static std::vector<std::vector<int32_t>> ReadIndices(std::istream&) noexcept;
-
 static void Embed(int32_t t, Frame& dst, const Frame& base) {
   const auto bw  = args::get(param::bw);
   const auto bh  = args::get(param::bw);
@@ -68,6 +65,8 @@ static void Embed(int32_t t, Frame& dst, const Frame& base) {
 
   t = t%param::indices.size();
   for (auto idx : param::indices[t]) {
+    Enforce(idx >= 0, "block index underflow");
+
     const auto bx = idx%bx_cnt;
     const auto by = idx/bx_cnt;
     Enforce(by < by_cnt, "block index overflow");
@@ -99,7 +98,7 @@ static void Exec() {
   Enforce(ut > 0, "utime must be greater than 0");
 
   // read indices
-  param::indices = ReadIndices(std::cin);
+  param::indices = ReadMatrix<int32_t>(std::cin);
   Enforce(param::indices.size() > 0, "empty indices");
 
   // open source video stream
@@ -300,18 +299,4 @@ try {
 } catch (const std::exception& e) {
   std::cerr << e.what() << std::endl;
   return EXIT_FAILURE;
-}
-
-
-
-static std::vector<std::vector<int32_t>> ReadIndices(std::istream& st) noexcept {
-  std::vector<std::vector<int32_t>> ret;
-
-  std::string line;
-  while (std::getline(st, line)) {
-    std::istringstream sst {line};
-    ret.emplace_back(std::istream_iterator<int32_t> {sst},
-                     std::istream_iterator<int32_t> {});
-  }
-  return ret;
 }

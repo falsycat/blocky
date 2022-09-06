@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <cstring>
 #include <stdexcept>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -13,6 +14,19 @@ inline void Enforce(bool eval, const std::string& msg) {
   if (!eval) {
     throw std::runtime_error {msg};
   }
+}
+
+template <typename T>
+std::vector<std::vector<T>> ReadMatrix(std::istream& st) noexcept {
+  std::vector<std::vector<T>> ret;
+
+  std::string line;
+  while (std::getline(st, line)) {
+    std::istringstream sst {line};
+    ret.emplace_back(std::istream_iterator<T> {sst},
+                     std::istream_iterator<T> {});
+  }
+  return ret;
 }
 
 
