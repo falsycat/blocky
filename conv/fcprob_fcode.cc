@@ -36,11 +36,11 @@ Flag output_prob {
 
 
 static void Exec() {
-  const auto cprobs = ReadMatrix<double>(std::cin);
-  Enforce(cprobs.size() > 0 && cprobs[0].size() > 0, "empty matrix");
+  const auto fprobs = ReadMatrix<double>(std::cin);
+  Enforce(fprobs.size() > 0 && fprobs[0].size() > 0, "empty matrix");
 
-  const auto dur = cprobs.size();
-  const auto n   = cprobs[0].size();
+  const auto dur = fprobs.size();
+  const auto n   = fprobs[0].size();
 
   std::ifstream smap_st {args::get(param::smap)};
   Enforce(!!smap_st, "smap path is invalid");
@@ -53,16 +53,16 @@ static void Exec() {
   };
   std::vector<Step> steps((dur+1)*n);
   for (size_t i = 0; i < n; ++i) {
-    steps[i].prob = cprobs[0][i];
+    steps[i].prob = fprobs[0][i];
   }
   for (size_t t = 1; t < dur; ++t) {
-    Enforce(cprobs[t].size() == n, "ill-formed matrix");
+    Enforce(fprobs[t].size() == n, "ill-formed matrix");
     for (size_t i = 0; i < n; ++i) {
       const auto& cur = steps[(t-1)*n + i];
       for (auto j : smap[(t-1)*n+i]) {
         auto& next = steps[t*n + j];
 
-        const auto sum = cur.prob + cprobs[t][j];
+        const auto sum = cur.prob + fprobs[t][j];
         if (next.prob < sum) {
           next.prob = sum;
           next.from = i;
