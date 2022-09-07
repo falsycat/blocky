@@ -131,7 +131,7 @@ static Vec EachBlock(const Frame& cf, const Frame& pf, int32_t bx, int32_t by) {
 
 static void EachFrame(int32_t t, const Frame& cf, const Frame& pf) {
   const auto bw = args::get(param::bw);
-  const auto bh = args::get(param::bw);
+  const auto bh = args::get(param::bh);
   const auto ut = args::get(param::utime);
 
   Enforce(cf.w == pf.w && cf.h == pf.h, "variable frame size is not allowed");
@@ -185,7 +185,7 @@ static void EachFrame(int32_t t, const Frame& cf, const Frame& pf) {
 
 static void Exec() {
   const auto bw = args::get(param::bw);
-  const auto bh = args::get(param::bw);
+  const auto bh = args::get(param::bh);
   const auto ut = args::get(param::utime);
   Enforce(bw > 0 && bh > 0, "block size must be greater than 0");
   Enforce(ut > 0, "utime must be greater than 0");

@@ -56,7 +56,7 @@ std::vector<std::vector<int32_t>> indices;
 
 static void Embed(int32_t t, Frame& dst, const Frame& base) {
   const auto bw  = args::get(param::bw);
-  const auto bh  = args::get(param::bw);
+  const auto bh  = args::get(param::bh);
   const auto hbw = bw/2;
   const auto hbh = bh/2;
 
@@ -92,7 +92,7 @@ static void Embed(int32_t t, Frame& dst, const Frame& base) {
 
 static void Exec() {
   const auto bw = args::get(param::bw);
-  const auto bh = args::get(param::bw);
+  const auto bh = args::get(param::bh);
   const auto ut = args::get(param::utime);
   Enforce(bw > 0 && bh > 0, "block size must be greater than 0");
   Enforce(ut > 0, "utime must be greater than 0");
