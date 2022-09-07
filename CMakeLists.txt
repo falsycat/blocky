@@ -25,4 +25,7 @@ set(BLOCKY_CXX_FLAGS
 )
 
 add_subdirectory(thirdparty)
+
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${BLKY_CXX_FLAGS} -I ${PROJECT_SOURCE_DIR}")
 add_subdirectory(conv)
+add_subdirectory(gen)

@@ -1,5 +1,3 @@
-set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${BLKY_CXX_FLAGS} -I ${PROJECT_SOURCE_DIR}")
-
 add_executable(fidx_video common.hh fidx_video.cc)
 target_link_libraries(fidx_video PRIVATE args minimp4 openh264)
 
