@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# generate random block indices
+# generate random feature indices
 
 row=$1
 col=$2
