@@ -11,7 +11,7 @@
 
 #include <args.hxx>
 
-#include "conv/common.hh"
+#include "common.hh"
 
 
 namespace param {

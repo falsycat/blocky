@@ -13,7 +13,7 @@
 
 #include <codec/api/wels/codec_api.h>
 
-#include "conv/common.hh"
+#include "common.hh"
 
 
 namespace param {
@@ -230,7 +230,7 @@ static void Exec() {
   }, &vst, vsz);
 
   // find video track
-  int ti;
+  size_t ti;
   for (ti = 0; ti < dem.track_count; ++ti) {
     const auto& tra = dem.track[ti];
     if (tra.handler_type == MP4D_HANDLER_TYPE_VIDE) {

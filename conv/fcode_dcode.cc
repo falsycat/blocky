@@ -21,7 +21,7 @@ ValueFlag<std::string> smap {
   parser, "path", "step map file path", {"smap"},
 };
 
-ValueFlag<size_t> fcnum {
+ValueFlag<uint32_t> fcnum {
   parser, "50", "number of fcode alphabet", {"fc-num"}, 50
 };
 
@@ -42,9 +42,9 @@ static void Exec() {
     Enforce(br.size() == bn, "all node should have the same number of branch");
   }
 
-  size_t fcode_p, dcode;
+  size_t fcode_p;
   std::cin >> fcode_p;
-  for (size_t fcode, t = 0; std::cin >> fcode; ++t) {
+  for (uint32_t fcode, t = 0; std::cin >> fcode; ++t) {
     Enforce(fcode < fcnum, "fcode overflow");
     Enforce(fcnum*(t+1) <= smap.size(), "smap row shortage");
 

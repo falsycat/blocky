@@ -67,7 +67,6 @@ struct Frame {
     U.resize(hw*hh);
     V.resize(hw*hh);
     for (int32_t y = 0; y < hh; ++y) {
-      const auto offset = y*uvstride;
       const auto srcu = yuv[1]   + y*uvstride;
       const auto srcv = yuv[2]   + y*uvstride;
       const auto dstu = U.data() + y*hw;
