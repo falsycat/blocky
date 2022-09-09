@@ -21,7 +21,7 @@ namespace param {
 using namespace ::args;
 
 ArgumentParser parser {
-  "converter: feature indices + host -> stego"
+  "converter: block indices + host -> stego"
 };
 HelpFlag help {
   parser, "help", "display this menu", {'h', "help"},
@@ -147,19 +147,19 @@ static void Exec() {
     }
   }
   Enforce(ti < dem.track_count, "no video track");
-  const auto& t = dem.track[ti];
+  const auto& tra = dem.track[ti];
 
   // calc params
-  const auto tscale = t.timescale;
+  const auto tscale = tra.timescale;
   const auto dur    =
-      (static_cast<uint64_t>(t.duration_hi) << 32) |
-      static_cast<uint64_t>(t.duration_lo);
+      (static_cast<uint64_t>(tra.duration_hi) << 32) |
+      static_cast<uint64_t>(tra.duration_lo);
   const auto dursec = static_cast<float>(dur)/static_cast<float>(tscale);
 
-  const float   fps  = static_cast<float>(t.sample_count)/dursec;
+  const float   fps  = static_cast<float>(tra.sample_count)/dursec;
   const auto    fps9 = static_cast<int>(90000/fps);
-  const int32_t w    = t.SampleDescription.video.width;
-  const int32_t h    = t.SampleDescription.video.height;
+  const int32_t w    = tra.SampleDescription.video.width;
+  const int32_t h    = tra.SampleDescription.video.height;
 
   // init encoder
   ISVCEncoder* enc;
@@ -218,8 +218,8 @@ static void Exec() {
 
   // decode frame
   Frame bf = {};
-  int32_t fidx = 0;
-  for (size_t si = 0; si < t.sample_count; ++si) {
+  int32_t t = 0;
+  for (size_t si = 0; si < tra.sample_count; ++si) {
     unsigned fsz, time, dur;
     const auto off = MP4D_frame_offset(&dem, ti, si, &fsz, &time, &dur);
 
@@ -249,8 +249,8 @@ static void Exec() {
       if (frame.iBufferStatus) {
         // alter the frame if it's not the first
         Frame cf = {yuv, frame};
-        if (fidx%ut > 0) {
-          Embed(fidx/ut, cf, bf);
+        if (t%ut > 0) {
+          Embed(t/ut, cf, bf);
         }
 
         // encode
@@ -274,10 +274,10 @@ static void Exec() {
         }
 
         // save the frame if it's the first
-        if (fidx%ut == 0) {
+        if (t%ut == 0) {
           bf = std::move(cf);
         }
-        ++fidx;
+        ++t;
       }
       i += sz;
     }

@@ -232,13 +232,13 @@ static void Exec() {
   // find video track
   int ti;
   for (ti = 0; ti < dem.track_count; ++ti) {
-    const auto& t = dem.track[ti];
-    if (t.handler_type == MP4D_HANDLER_TYPE_VIDE) {
+    const auto& tra = dem.track[ti];
+    if (tra.handler_type == MP4D_HANDLER_TYPE_VIDE) {
       break;
     }
   }
   Enforce(ti < dem.track_count, "no video track");
-  const auto& t = dem.track[ti];
+  const auto& tra = dem.track[ti];
 
   // consume SPS
   std::vector<uint8_t> nal;
@@ -265,8 +265,8 @@ static void Exec() {
 
   // decode frame
   Frame pf = {};
-  size_t fidx = 0;
-  for (size_t si = 0; si < t.sample_count; ++si) {
+  size_t t = 0;
+  for (size_t si = 0; si < tra.sample_count; ++si) {
     unsigned fsz, time, dur;
     const auto off = MP4D_frame_offset(&dem, ti, si, &fsz, &time, &dur);
 
@@ -294,13 +294,13 @@ static void Exec() {
       Frame cf = {yuv, frame};
       if (cf.w == 0 || cf.h == 0) continue;
 
-      const auto utf = fidx%ut;
+      const auto utf = t%ut;
       if (utf > 0) {
         EachFrame(utf, cf, pf);
       }
       pf = std::move(cf);
 
-      ++fidx;
+      ++t;
     }
   }
 }

@@ -11,7 +11,7 @@ namespace param {
 using namespace ::args;
 
 ArgumentParser parser {
-  "converter: feature codes -> feature indices"
+  "converter: feature codes -> block indices"
 };
 HelpFlag help {
   parser, "help", "display this menu", {'h', "help"},
