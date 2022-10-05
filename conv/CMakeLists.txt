@@ -1,20 +1,20 @@
-add_executable(dcode_fcode common.hh dcode_fcode.cc)
-target_link_libraries(dcode_fcode PRIVATE args)
+add_executable(dcode_feat common.hh dcode_feat.cc)
+target_link_libraries(dcode_feat PRIVATE args)
 
-add_executable(fcode_bidx common.hh fcode_bidx.cc)
-target_link_libraries(fcode_bidx PRIVATE args)
+add_executable(feat_block common.hh feat_block.cc)
+target_link_libraries(feat_block PRIVATE args)
 
-add_executable(bidx_stego common.hh bidx_stego.cc)
-target_link_libraries(bidx_stego PRIVATE args minimp4 openh264)
+add_executable(block_stego common.hh block_stego.cc)
+target_link_libraries(block_stego PRIVATE args minimp4 openh264)
 
-add_executable(stego_fprob common.hh stego_fprob.cc)
-target_link_libraries(stego_fprob PRIVATE args minimp4 openh264)
+add_executable(stego_aprob common.hh stego_aprob.cc)
+target_link_libraries(stego_aprob PRIVATE args minimp4 openh264)
 
-add_executable(fprob_fcprob common.hh fprob_fcprob.cc)
-target_link_libraries(fprob_fcprob PRIVATE args)
+add_executable(aprob_fprob common.hh aprob_fprob.cc)
+target_link_libraries(aprob_fprob PRIVATE args)
 
-add_executable(fcprob_fcode common.hh fcprob_fcode.cc)
-target_link_libraries(fcprob_fcode PRIVATE args)
+add_executable(fprob_feat common.hh fprob_feat.cc)
+target_link_libraries(fprob_feat PRIVATE args)
 
-add_executable(fcode_dcode common.hh fcode_dcode.cc)
-target_link_libraries(fcode_dcode PRIVATE args)
+add_executable(feat_dcode common.hh feat_dcode.cc)
+target_link_libraries(feat_dcode PRIVATE args)

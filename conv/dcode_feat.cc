@@ -11,7 +11,7 @@ namespace param {
 using namespace ::args;
 
 ArgumentParser parser {
-  "converter: feature code probability matrix -> feature code"
+  "converter: data code -> feature"
 };
 HelpFlag help {
   parser, "help", "display this menu", {'h', "help"},
@@ -21,16 +21,19 @@ ValueFlag<std::string> smap {
   parser, "path", "step map file path", {"smap"},
 };
 
-ValueFlag<uint32_t> fcnum {
-  parser, "50", "number of fcode alphabet", {"fc-num"}, 50
+ValueFlag<uint32_t> first {
+  parser, "0", "first feature", {"first"}, 0
+};
+ValueFlag<uint32_t> fnum {
+  parser, "50", "number of feature kinds", {"fnum"}, 50
 };
 
 }  // namespace param
 
 
 static void Exec() {
-  const auto fcnum = args::get(param::fcnum);
-  Enforce(fcnum > 0, "fc-num must be greater than 0");
+  const auto fnum = args::get(param::fnum);
+  Enforce(fnum > 0, "fnum must be greater than 0");
 
   std::ifstream smap_st {args::get(param::smap)};
   Enforce(!!smap_st, "smap path is invalid");
@@ -42,17 +45,14 @@ static void Exec() {
     Enforce(br.size() == bn, "all node should have the same number of branch");
   }
 
-  size_t fcode_p;
-  std::cin >> fcode_p;
-  for (uint32_t fcode, t = 0; std::cin >> fcode; ++t) {
-    Enforce(fcode < fcnum, "fcode overflow");
-    Enforce(fcnum*(t+1) <= smap.size(), "smap row shortage");
+  uint32_t feat = args::get(param::first);
+  std::cout << feat << '\n';
 
-    const auto& row = smap[t*fcnum + fcode_p];
-    auto itr = std::find(row.begin(), row.end(), fcode);
-    Enforce(itr != row.end(), "invalid step detected");
-    std::cout << std::distance(row.begin(), itr) << '\n';
-    fcode_p = fcode;
+  for (uint32_t dcode, t = 0; std::cin >> dcode; ++t) {
+    Enforce(dcode < bn, "dcode must be lower than number of branch");
+    Enforce(fnum*(t+1) <= smap.size(), "smap row shortage");
+    feat = smap[t*fnum + feat][dcode];
+    std::cout << feat << '\n';
   }
 }
 
@@ -68,4 +68,3 @@ try {
   std::cerr << e.what() << std::endl;
   return EXIT_FAILURE;
 }
-

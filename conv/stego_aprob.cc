@@ -20,7 +20,7 @@ namespace param {
 using namespace ::args;
 
 ArgumentParser parser {
-  "converter: stego -> feature probability matrix"
+  "converter: stego -> alter-probability matrix"
 };
 HelpFlag help {
   parser, "help", "display this menu", {'h', "help"},

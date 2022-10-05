@@ -21,19 +21,16 @@ ValueFlag<std::string> smap {
   parser, "path", "step map file path", {"smap"},
 };
 
-ValueFlag<uint32_t> first {
-  parser, "0", "first fcode", {"first"}, 0
-};
-ValueFlag<uint32_t> fcnum {
-  parser, "50", "number of fcode alphabet", {"fc-num"}, 50
+ValueFlag<uint32_t> fnum {
+  parser, "50", "number of feature kinds", {"fnum"}, 50
 };
 
 }  // namespace param
 
 
 static void Exec() {
-  const auto fcnum = args::get(param::fcnum);
-  Enforce(fcnum > 0, "fc-num must be greater than 0");
+  const auto fnum = args::get(param::fnum);
+  Enforce(fnum > 0, "fc-num must be greater than 0");
 
   std::ifstream smap_st {args::get(param::smap)};
   Enforce(!!smap_st, "smap path is invalid");
@@ -45,14 +42,17 @@ static void Exec() {
     Enforce(br.size() == bn, "all node should have the same number of branch");
   }
 
-  uint32_t fcode = args::get(param::first);
-  std::cout << fcode << '\n';
+  size_t feat_p;
+  std::cin >> feat_p;
+  for (uint32_t feat, t = 0; std::cin >> feat; ++t) {
+    Enforce(feat < fnum, "feat overflow");
+    Enforce(fnum*(t+1) <= smap.size(), "smap row shortage");
 
-  for (uint32_t dcode, t = 0; std::cin >> dcode; ++t) {
-    Enforce(dcode < bn, "dcode must be lower than number of branch");
-    Enforce(fcnum*(t+1) <= smap.size(), "smap row shortage");
-    fcode = smap[t*fcnum + fcode][dcode];
-    std::cout << fcode << '\n';
+    const auto& row = smap[t*fnum + feat_p];
+    auto itr = std::find(row.begin(), row.end(), feat);
+    Enforce(itr != row.end(), "invalid step detected");
+    std::cout << std::distance(row.begin(), itr) << '\n';
+    feat_p = feat;
   }
 }
 
@@ -68,3 +68,4 @@ try {
   std::cerr << e.what() << std::endl;
   return EXIT_FAILURE;
 }
+
