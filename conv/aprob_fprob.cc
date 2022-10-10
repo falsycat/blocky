@@ -33,20 +33,21 @@ static void Exec() {
 
   std::ifstream fmap_st {args::get(param::fmap)};
   Enforce(!!fmap_st, "fmap path is invalid");
-  const auto fmap = ReadMatrix<uint32_t>(fmap_st);
-  Enforce(fmap.size() > 0, "empty fmap");
-  for (auto& idxs : fmap) {
-    Enforce(idxs.size() > 0, "fmap has empty item");
+  const auto fmap = ReadTensor3<uint32_t>(fmap_st);
+  Enforce(fmap.size() > 0 && fmap[0].size() > 0, "empty fmap");
+  for (auto& fmap_t : fmap) {
+    Enforce(fmap_t.size() == fmap[0].size(), "fmap is broken");
   }
 
   for (size_t t = 0; t < aprobs.size(); ++t) {
-    Enforce(aprobs[t].size() <= fmap.size(), "unmatched aprobs and fmap");
-    for (size_t c = 0; c < fmap.size(); ++c) {
+    const auto tidx = t % fmap.size();
+    for (size_t c = 0; c < fmap[tidx].size(); ++c) {
       double sum = 0;
-      for (auto i : fmap[c]) {
+      for (auto i : fmap[tidx][c]) {
+        Enforce(i < aprobs[t].size(), "aprob has no enough columns");
         sum += aprobs[t][i];
       }
-      std::cout << sum / fmap[c].size() << ' ';
+      std::cout << sum / fmap[tidx][c].size() << ' ';
     }
     std::cout << '\n';
   }

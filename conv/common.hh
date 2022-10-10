@@ -17,7 +17,7 @@ inline void Enforce(bool eval, const std::string& msg) {
 }
 
 template <typename T>
-std::vector<std::vector<T>> ReadMatrix(std::istream& st) noexcept {
+auto ReadMatrix(std::istream& st) noexcept {
   std::vector<std::vector<T>> ret;
 
   std::string line;
@@ -28,6 +28,23 @@ std::vector<std::vector<T>> ReadMatrix(std::istream& st) noexcept {
   }
   return ret;
 }
+template <typename T>
+auto ReadTensor3(std::istream& st) noexcept {
+  std::vector<std::vector<std::vector<T>>> ret(1);
+
+  std::string line;
+  while (std::getline(st, line)) {
+    if (line == "----") {
+      ret.push_back({});
+    } else {
+      std::istringstream sst {line};
+      ret.back().emplace_back(std::istream_iterator<T> {sst},
+                              std::istream_iterator<T> {});
+    }
+  }
+  return ret;
+}
+
 
 
 // ---- MP4 utilities

@@ -27,17 +27,16 @@ ValueFlag<std::string> fmap {
 static void Exec() {
   std::ifstream fmap_st {args::get(param::fmap)};
   Enforce(!!fmap_st, "fmap path is invalid");
-  const auto fmap = ReadMatrix<uint32_t>(fmap_st);
-  Enforce(fmap.size() > 0, "empty fmap");
-  for (auto& idxs : fmap) {
-    Enforce(idxs.size() > 0, "fmap has empty item");
+  const auto fmap = ReadTensor3<uint32_t>(fmap_st);
+  Enforce(fmap.size() > 0 && fmap[0].size() > 0, "empty fmap");
+  for (auto& fmap_t : fmap) {
+    Enforce(fmap_t.size() == fmap[0].size(), "fmap is broken");
   }
 
-  size_t feat;
-  while (std::cin >> feat) {
-    Enforce(feat < fmap.size(), "feat overflow");
-
-    for (const auto idx : fmap[feat]) {
+  for (size_t feat, t = 0; std::cin >> feat; ++t) {
+    const auto tidx = t % fmap.size();
+    Enforce(feat < fmap[tidx].size(), "feat overflow");
+    for (const auto idx : fmap[tidx][feat]) {
       std::cout << idx << ' ';
     }
     std::cout << '\n';
