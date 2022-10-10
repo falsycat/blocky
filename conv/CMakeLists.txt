@@ -1,3 +1,4 @@
+# ---- main procedural
 add_executable(dcode_feat common.hh dcode_feat.cc)
 target_link_libraries(dcode_feat PRIVATE args)
 
@@ -18,3 +19,8 @@ target_link_libraries(fprob_feat PRIVATE args)
 
 add_executable(feat_dcode common.hh feat_dcode.cc)
 target_link_libraries(feat_dcode PRIVATE args)
+
+
+# ---- procedural of preprocessing
+add_executable(aprob_bmap common.hh aprob_bmap.cc)
+target_link_libraries(aprob_bmap PRIVATE args)
