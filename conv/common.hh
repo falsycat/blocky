@@ -42,6 +42,7 @@ auto ReadTensor3(std::istream& st) noexcept {
                               std::istream_iterator<T> {});
     }
   }
+  if (ret.back().empty()) ret.pop_back();
   return ret;
 }
 

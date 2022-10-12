@@ -30,7 +30,7 @@ ValueFlag<uint32_t> fnum {
 
 static void Exec() {
   const auto fnum = args::get(param::fnum);
-  Enforce(fnum > 0, "fc-num must be greater than 0");
+  Enforce(fnum > 0, "fnum must be greater than 0");
 
   std::ifstream smap_st {args::get(param::smap)};
   Enforce(!!smap_st, "smap path is invalid");
