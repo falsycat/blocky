@@ -24,3 +24,6 @@ target_link_libraries(feat_dcode PRIVATE args)
 # ---- procedural of preprocessing
 add_executable(aprob_bmap common.hh aprob_bmap.cc)
 target_link_libraries(aprob_bmap PRIVATE args)
+
+add_executable(bmap_fmap common.hh bmap_fmap.cc)
+target_link_libraries(bmap_fmap PRIVATE args)
