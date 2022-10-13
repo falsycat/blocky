@@ -35,6 +35,12 @@ ValueFlag<int32_t> bh {
 ValueFlag<int32_t> utime {
   parser, "10", "duration of each feature (frame)", {"utime"}, 10,
 };
+ValueFlag<int32_t> dur {
+  parser, "0", "number of features to be extracted (ut)", {"dur"}, 0,
+};
+ValueFlag<int32_t> offset {
+  parser, "0", "number of offset frames to start extraction", {"offset"}, 0,
+};
 
 ValueFlag<int32_t> bmix {
   parser, "8", "x interval of blockmatch (px)", {"bm-ix"}, 8,
@@ -184,9 +190,11 @@ static void EachFrame(int32_t t, const Frame& cf, const Frame& pf) {
 }
 
 static void Exec() {
-  const auto bw = args::get(param::bw);
-  const auto bh = args::get(param::bh);
-  const auto ut = args::get(param::utime);
+  const auto bw     = args::get(param::bw);
+  const auto bh     = args::get(param::bh);
+  const auto ut     = args::get(param::utime);
+  const auto dur    = args::get(param::dur);
+  const auto offset = args::get(param::offset);
   Enforce(bw > 0 && bh > 0, "block size must be greater than 0");
   Enforce(ut > 0, "utime must be greater than 0");
 
@@ -265,10 +273,10 @@ static void Exec() {
 
   // decode frame
   Frame pf = {};
-  size_t t = 0;
+  int32_t fidx = 0;
   for (size_t si = 0; si < tra.sample_count; ++si) {
-    unsigned fsz, time, dur;
-    const auto off = MP4D_frame_offset(&dem, ti, si, &fsz, &time, &dur);
+    unsigned fsz, ftime, fdur;
+    const auto off = MP4D_frame_offset(&dem, ti, si, &fsz, &ftime, &fdur);
 
     vst.seekg(off);
     Enforce(!!vst, "NAL seek failure");
@@ -291,16 +299,17 @@ static void Exec() {
       Enforce(ret == 0, "frame decode failure");
       i += sz;
 
-      Frame cf = {yuv, frame};
-      if (cf.w == 0 || cf.h == 0) continue;
+      if (offset <= fidx && (dur == 0 || fidx-offset < dur*ut)) {
+        Frame cf = {yuv, frame};
+        if (cf.w == 0 || cf.h == 0) continue;
 
-      const auto utf = t%ut;
-      if (utf > 0) {
-        EachFrame(utf, cf, pf);
+        const auto tf = (fidx-offset)%ut;
+        if (tf > 0) {
+          EachFrame(tf, cf, pf);
+        }
+        pf = std::move(cf);
       }
-      pf = std::move(cf);
-
-      ++t;
+      ++fidx;
     }
   }
 }
