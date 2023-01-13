@@ -88,7 +88,6 @@ static void Exec() {
         negative =
             std::accumulate(negatives.begin(), negatives.end(), 0.) /
             negative_sample;
-        std::cerr << negative << std::endl;
       }
 
       const auto prob = positive * (1-negative);
